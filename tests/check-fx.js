@@ -421,12 +421,13 @@ const expFmt = (lang, cur, v, digits) => nb(new Intl.NumberFormat(lang === "it" 
     console.log("\n== J. Profilo e preferenze preesistenti conservati");
     {
         const store = { aeLang: "it", aeCurrency: "EUR", aePrefsMigration: "1", aeCountryGroup: "NORDIC", aeActiveTab: "strategy", aeInstallBannerDismissed: "1", aeCompanionData: DATA };
-        const snapshot = JSON.stringify(store);
+        const expectedStore = Object.assign({}, store, { aePrefsMigration: "2" });
+        const snapshot = JSON.stringify(expectedStore);
         const f = mkFetch(async () => okResponse(records(SIM)));
         const h = load({ store: Object.assign({}, store), fetch: f, fx: false });
         await runIn(h, "fxInit()");
         const after = Object.assign({}, h.store); delete after[FX_KEY];
-        T.eq(JSON.stringify(after), snapshot, "J utente esistente (IT/EUR): dopo avvio e download tutte le chiavi preesistenti sono identiche, aeCompanionData compresa");
+        T.eq(JSON.stringify(after), snapshot, "J utente esistente (IT/EUR): aggiorna solo la versione migrazione; profilo e preferenze restano invariati");
         T.ok(FX_KEY in h.store && h.store[FX_KEY] !== undefined, "J l'unica chiave nuova e' " + FX_KEY);
         T.ok(runIn(h, "getCurrency()") === "EUR" && runIn(h, "getCurrentLanguage()") === "it", "J lingua e valuta salvate invariate");
         // utente con valuta salvata nuova (JPY): la migrazione NON la sovrascrive
@@ -439,7 +440,7 @@ const expFmt = (lang, cur, v, digits) => nb(new Intl.NumberFormat(lang === "it" 
         T.eq(h3.store.aeCompanionData, DATA, "J il profilo non viene riscritto");
         // migrazione dei nuovi utenti invariata
         const h4 = load({ store: {}, navLang: "it-IT", fx: false });
-        T.eq([runIn(h4, "getCurrentLanguage()"), runIn(h4, "getCurrency()")], ["en", "USD"], "J nuovo utente: inglese + USD (invariato)");
+        T.eq([runIn(h4, "getCurrentLanguage()"), runIn(h4, "getCurrency()")], ["it", "USD"], "J nuovo utente italiano: lingua rilevata + USD indipendente");
     }
 
     console.log("\n== L. v0.10.2: date dei tassi (oggi, passato, limite, futuro)");
