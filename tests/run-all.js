@@ -5,7 +5,7 @@
 // restano nel repository come storico ma NON sono eseguiti qui; li sostituisce compare-v0100.js (vedi docs/15-REPORT-FASE2-v0.10.0.md).
 const { spawnSync } = require("child_process"), path = require("path");
 const root = path.join(__dirname, "..");
-const jobs = [["check-seo.js"], ["check-lang-privacy.js"], ["check-prefs-currency.js"], ["check-parser.js"], ["check-i18n.js"], ["check-srb.js"], ["check-srb-range.js"], ["check-srb-routing.js"], ["check-srb-v094.js"], ["check-money-format.js"], ["check-fx.js"]];
+const jobs = [["check-seo.js"], ["check-lang-privacy.js"], ["check-prefs-currency.js"], ["check-parser.js"], ["check-i18n.js"], ["check-duration-format.js"], ["check-srb.js"], ["check-srb-range.js"], ["check-srb-routing.js"], ["check-srb-v094.js"], ["check-money-format.js"], ["check-fx.js"]];
 if (process.argv[2]) jobs.push(["compare-v0100.js", path.resolve(process.argv[2]), root]);
 let failed = 0;
 for (const [f, ...args] of jobs) {

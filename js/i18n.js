@@ -32,6 +32,12 @@ const translations = {
 
         day: "giorno",
         days: "giorni",
+        week: "settimana",
+        weeks: "settimane",
+        durationMonth: "mese",
+        durationMonths: "mesi",
+        durationYear: "anno",
+        durationYears: "anni",
 
         tips: "Consigli",
         tipNoData: "Inserisci i tuoi terreni dal pannello Modifica dati per ricevere consigli personalizzati.",
@@ -378,6 +384,12 @@ const translations = {
 
         day: "day",
         days: "days",
+        week: "week",
+        weeks: "weeks",
+        durationMonth: "month",
+        durationMonths: "months",
+        durationYear: "year",
+        durationYears: "years",
 
         tips: "Tips",
         tipNoData: "Enter your lands from the Edit data panel to get personalized tips.",
@@ -744,12 +756,43 @@ function t(key, vars) {
 
 }
 
-// Formatta "N giorno/giorni" o "N day/days" nella lingua corrente
+// Formatta le durate in modo leggibile nella lingua corrente.
+// Sotto 100 giorni mantiene il formato originale; da 100 in su usa
+// equivalenze convenzionali: 1 anno = 365 giorni, 1 mese = 30, 1 settimana = 7.
+// La funzione modifica solo la visualizzazione: i calcoli restano in giorni.
 function formatDays(n) {
 
-    const unit = n === 1 ? t("day") : t("days");
+    const value = Number(n);
+    if (!Number.isFinite(value)) return "—";
 
-    return n + " " + unit;
+    const total = Math.max(0, Math.floor(value));
+
+    if (total < 100) {
+        const unit = total === 1 ? t("day") : t("days");
+        return total + " " + unit;
+    }
+
+    let remaining = total;
+    const units = [
+        { size: 365, singular: "durationYear", plural: "durationYears" },
+        { size: 30, singular: "durationMonth", plural: "durationMonths" },
+        { size: 7, singular: "week", plural: "weeks" },
+        { size: 1, singular: "day", plural: "days" }
+    ];
+    const parts = [];
+
+    units.forEach(function (unit) {
+        const amount = Math.floor(remaining / unit.size);
+        if (amount > 0) {
+            parts.push(amount + " " + t(amount === 1 ? unit.singular : unit.plural));
+            remaining %= unit.size;
+        }
+    });
+
+    if (parts.length <= 1) return parts[0] || ("0 " + t("days"));
+
+    const conjunction = currentLang === "it" ? " e " : " and ";
+    return parts.slice(0, -1).join(", ") + conjunction + parts[parts.length - 1];
 
 }
 
