@@ -10,9 +10,14 @@ const prefs = h => ({ lang: runIn(h, "getCurrentLanguage()"), cur: runIn(h, "get
 // ---- A. Migrazione ----
 console.log("== A. Migrazione preferenze");
 let h = load({ store: {}, navLang: "it-IT" });
-T.eq(prefs(h), { lang: "en", cur: "USD" }, "A1 nuovo utente (browser italiano, nessun dato): inglese + USD");
+T.eq(prefs(h), { lang: "it", cur: "USD" }, "A1 nuovo utente (browser italiano, nessun dato): italiano + USD");
+T.eq(h.store.aeLang, "it", "A1 lingua rilevata persistita per rispettare la scelta al prossimo accesso");
 h = load({ store: {}, navLang: "en-US" });
 T.eq(prefs(h), { lang: "en", cur: "USD" }, "A1b nuovo utente (browser inglese): inglese + USD");
+h = load({ store: {}, navLang: "de-DE", navLanguages: ["de-DE", "it-IT", "en-US"] });
+T.eq(prefs(h), { lang: "it", cur: "USD" }, "A1c sceglie la prima lingua supportata nell'elenco preferenze del browser");
+h = load({ store: {}, navLang: "fr-FR", navLanguages: ["fr-FR", "es-ES"] });
+T.eq(prefs(h), { lang: "en", cur: "USD" }, "A1d lingua non supportata: fallback inglese");
 h = load({ store: { aeLang: "it", aeCompanionData: DATA }, navLang: "en-US" });
 T.eq(prefs(h), { lang: "it", cur: "EUR" }, "A2 lingua italiana salvata preservata; A3 vedeva EUR e continua a vederli");
 h = load({ store: { aeLang: "en", aeCompanionData: DATA }, navLang: "it-IT" });
