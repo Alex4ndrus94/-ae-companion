@@ -3,7 +3,7 @@
 // Caricato PRIMA di i18n.js e money.js.
 //
 // Regole (v0.9):
-//  - nuovi utenti (nessun dato salvato e nessuna lingua salvata): lingua "en", valuta "USD"
+//  - nuovi utenti: lingua rilevata dalle lingue preferite del browser (IT/EN), valuta indipendente predefinita "USD"
 //  - utenti esistenti: la lingua salvata valida non viene toccata; se manca, si
 //    conserva quella che vedevano con la logica di v0.8.1 (lingua del browser it -> it, altrimenti en)
 //  - valuta: se esiste una preferenza valida (aeCurrency) resta com'e'; altrimenti si ricava
@@ -13,7 +13,7 @@
 // ======================================
 
 const PREFS_MIGRATION_KEY = "aePrefsMigration";
-const PREFS_MIGRATION_VERSION = "1";
+const PREFS_MIGRATION_VERSION = "2";
 const PREFS_LANG_KEY = "aeLang";
 const PREFS_CURRENCY_KEY = "aeCurrency";
 const PREFS_DATA_KEY = "aeCompanionData";
@@ -21,7 +21,7 @@ const PREFS_LANGS = ["it", "en"];
 const PREFS_CURRENCIES = CONFIG.fx.currencies;   // v0.10.0: stesso elenco di js/money.js (config.js e' caricato prima)
 
 // Funzione pura: riceve lo stato letto da localStorage e restituisce cosa scrivere.
-// state = { lang, currency, data, migration, navLang }  (stringhe o null)
+// state = { lang, currency, data, migration, navLang, navLanguages }  (stringhe/array o null)
 function computeInitialPrefs(state) {
 
     const out = { lang: null, currency: null, writes: {}, kind: "" };
@@ -30,9 +30,17 @@ function computeInitialPrefs(state) {
     const savedLang = PREFS_LANGS.indexOf(state.lang) !== -1 ? state.lang : null;
     const savedCurrency = PREFS_CURRENCIES.indexOf(state.currency) !== -1 ? state.currency : null;
     const nav = String(state.navLang || "en").toLowerCase();
-    const legacyLang = nav.indexOf("it") === 0 ? "it" : "en";   // logica di v0.8.1
+    const legacyLang = nav.indexOf("it") === 0 ? "it" : "en";   // compatibilita' con v0.8.1
+    const languageCandidates = Array.isArray(state.navLanguages) ? state.navLanguages.slice() : [];
+    if (state.navLang && languageCandidates.indexOf(state.navLang) === -1) languageCandidates.push(state.navLang);
+    const detectedLang = languageCandidates.map(function (value) {
+        const tag = String(value || "").toLowerCase().replace(/_/g, "-");
+        const base = tag.split("-")[0];
+        return PREFS_LANGS.indexOf(base) !== -1 ? base : null;
+    }).find(Boolean) || "en";
 
-    const isExisting = hasData || savedLang !== null || savedCurrency !== null;
+    // Il solo valore valuta puo' provenire dalla vecchia inizializzazione di un nuovo utente.
+    const isExisting = hasData || savedLang !== null;
 
     // Lingua
     if (savedLang) {
@@ -41,7 +49,8 @@ function computeInitialPrefs(state) {
         out.lang = legacyLang;          // conserva cio' che vedeva prima
         out.writes[PREFS_LANG_KEY] = out.lang;
     } else {
-        out.lang = "en";                // nuovo utente: inglese (non serve salvarla)
+        out.lang = detectedLang;        // nuovo utente: prima lingua supportata tra quelle preferite
+        out.writes[PREFS_LANG_KEY] = out.lang;
     }
 
     // Valuta
@@ -52,7 +61,7 @@ function computeInitialPrefs(state) {
         out.currency = effectiveOldLang === "it" ? "EUR" : "USD";   // logica di v0.8.1
         out.writes[PREFS_CURRENCY_KEY] = out.currency;
     } else {
-        out.currency = "USD";           // nuovo utente: coerente con l'inglese predefinito
+        out.currency = "USD";           // valuta iniziale indipendente dalla lingua
         out.writes[PREFS_CURRENCY_KEY] = out.currency;
     }
 
@@ -74,7 +83,8 @@ function runPrefsMigration() {
             currency: localStorage.getItem(PREFS_CURRENCY_KEY),
             data: localStorage.getItem(PREFS_DATA_KEY),
             migration: localStorage.getItem(PREFS_MIGRATION_KEY),
-            navLang: (typeof navigator !== "undefined" && navigator.language) || "en"
+            navLang: (typeof navigator !== "undefined" && navigator.language) || "en",
+            navLanguages: (typeof navigator !== "undefined" && Array.isArray(navigator.languages)) ? navigator.languages : []
         };
 
         // Gia' eseguita: nessuna scrittura (idempotenza)
