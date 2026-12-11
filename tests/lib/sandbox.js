@@ -31,7 +31,7 @@ function load(opts) {
         classList: { toggle() {}, add() {}, remove() {} }, setAttribute() {}, appendChild(c) { this.children.push(c); } });
     const ctx = {
         console: { log() {}, error() {}, warn() {} }, setInterval() {}, setTimeout() {}, clearInterval() {}, Date: FD, Intl, Math, JSON, Object, Array, Number, String, parseInt, parseFloat, isNaN, isFinite, Infinity, RegExp,
-        navigator: { language: opts.navLang === undefined ? "en-US" : opts.navLang },
+        navigator: { language: opts.navLang === undefined ? "en-US" : opts.navLang, languages: opts.navLanguages || [opts.navLang === undefined ? "en-US" : opts.navLang] },
         localStorage: {
             getItem: k => (k in store ? store[k] : null),
             setItem(k, v) { store[k] = String(v); writes.push(k); }
